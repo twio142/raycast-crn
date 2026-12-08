@@ -1,0 +1,139 @@
+{
+  "$schema": "https://www.raycast.com/schemas/extension.json",
+  "name": "calendar-reminders-notes",
+  "title": "Calendar, Reminders & Notes",
+  "description": "Manage calendar events, reminders and notes.",
+  "icon": "calendar.png",
+  "author": "twio142",
+  "license": "MIT",
+  "platforms": [
+    "macOS"
+  ],
+  "categories": [
+    "Productivity"
+  ],
+  "commands": [
+    {
+      "name": "calendar",
+      "title": "Search Calendar",
+      "description": "Events in the next 7 days; type to search event titles over the past and next 2 years.",
+      "mode": "view",
+      "icon": "calendar.png"
+    },
+    {
+      "name": "today",
+      "title": "Today",
+      "description": "The date, Beijing time and the Chinese date, plus events and reminders for the next 3 days.",
+      "mode": "view",
+      "icon": "calendar.png"
+    },
+    {
+      "name": "reminders",
+      "title": "Search Reminders",
+      "description": "Reminders due soon; type to search with .d .o .f ! /list #tag. Complete or delete them.",
+      "mode": "view",
+      "icon": "reminders.png"
+    },
+    {
+      "name": "notes",
+      "title": "Search Notes",
+      "description": "Search notes, read a note as Markdown, open or delete it.",
+      "mode": "view",
+      "icon": "notes.png"
+    },
+    {
+      "name": "new-note",
+      "title": "New Note",
+      "description": "Create a note in a folder of your choice.",
+      "mode": "view",
+      "icon": "notes.png"
+    },
+    {
+      "name": "add-to-notes",
+      "title": "Add to Notes",
+      "description": "Open Apple's Add to Notes window with the typed text.",
+      "mode": "no-view",
+      "arguments": [
+        {
+          "name": "text",
+          "type": "text",
+          "placeholder": "Text",
+          "required": false
+        }
+      ],
+      "icon": "notes.png"
+    },
+    {
+      "name": "add-to-reminders",
+      "title": "Add to Reminders",
+      "description": "Open Apple's Add to Reminders window with the typed text.",
+      "mode": "no-view",
+      "arguments": [
+        {
+          "name": "text",
+          "type": "text",
+          "placeholder": "Text",
+          "required": false
+        }
+      ],
+      "icon": "reminders.png"
+    }
+  ],
+  "preferences": [
+    {
+      "name": "searchNoteBodies",
+      "title": "Search Note Bodies",
+      "label": "Also match the text of notes",
+      "description": "When on, Search Notes also matches each note's body text, not only its title, folder and snippet.",
+      "type": "checkbox",
+      "default": false,
+      "required": false
+    },
+    {
+      "name": "sortNotesBy",
+      "title": "Sort Notes By",
+      "description": "Order of the notes in Search Notes.",
+      "type": "dropdown",
+      "default": "modified",
+      "required": false,
+      "data": [
+        {
+          "title": "Modified",
+          "value": "modified"
+        },
+        {
+          "title": "Title",
+          "value": "title"
+        }
+      ]
+    },
+    {
+      "name": "defaultReminderList",
+      "title": "Default Reminder List",
+      "description": "Undated open reminders from this list appear when Search Reminders opens with an empty search.",
+      "type": "textfield",
+      "default": "Daily To-Dos",
+      "required": false
+    }
+  ],
+  "dependencies": {
+    "@raycast/api": "^2.15.1",
+    "node-html-markdown": "^1.3.0"
+  },
+  "devDependencies": {
+    "@raycast/eslint-config": "^2.0.4",
+    "@types/node": "^22.15.0",
+    "@types/react": "^19.0.10",
+    "eslint": "^9.22.0",
+    "prettier": "^3.5.3",
+    "typescript": "^5.8.2"
+  },
+  "scripts": {
+    "build": "swiftc -O -swift-version 5 -module-cache-path .swift-cache swift/crn.swift -o assets/crn && ray build -e dist",
+    "dev": "ray develop",
+    "lint": "ray lint",
+    "fix-lint": "ray lint --fix",
+    "typecheck": "tsc --noEmit",
+    "test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test test/*.test.ts"
+  }
+}
