@@ -33,9 +33,16 @@ Evidence behind these decisions is in [RESEARCH.md](RESEARCH.md).
 
 ## Preferences
 
-- **Search note bodies** (`checkbox`, default off): Notes search also matches body text.
-- **Sort notes by** (`dropdown`: Modified / Title, default Modified).
-- **Default reminder list** (`textfield`, default `Daily To-Dos`): undated reminders from this list appear in the default Reminders view.
+Per command:
+
+- **Today**
+  - **Second time zone** (`dropdown`: None, then every IANA zone from `Intl.supportedValuesOf("timeZone")`, default None): its time is shown in the Today header.
+  - **Chinese date** (`checkbox`, default off): the Chinese (nongli) date in the Today header.
+- **Search Reminders**
+  - **Default reminder list** (`textfield`, default empty): undated reminders from this list appear in the default Reminders view.
+- **Search Notes**
+  - **Search note bodies** (`checkbox`, default off): Notes search also matches body text.
+  - **Sort notes by** (`dropdown`: Modified / Title, default Modified).
 
 ## Permissions
 
@@ -62,6 +69,7 @@ Events come from EventKit because it returns expanded occurrences, honours excep
 
 - `crn events <fromISO> <toISO>`: occurrences in the range, split into ≤ 4-year predicates. Per occurrence: `id` (`calendarItemIdentifier`), `start`, `end`, `allDay`, `title`, `location`, `url`, `notes`, `calendar` (title), `color` (hex from `calendar.cgColor`), `birthday` (calendar type is birthday).
 - `crn calendars` / `crn lists`: event calendars / reminder lists: `id`, `title`, `color` (hex).
+- `crn formats`: the user's `time`, `weekdayDate`, `date` and `fullDate` patterns and the localised weekday / month names and AM / PM symbols. Needs no EventKit access.
 - `crn complete <id>` / `crn delete <id>`: `<id>` is the SQLite `ZCKIDENTIFIER`, looked up with `calendarItem(withIdentifier:)`; it equals EventKit's `calendarItemIdentifier` (RESEARCH §3). Prints `{"ok": true}`.
 - `crn share <notes|reminders> <items…>`: as `~/.local/bin/Sharing.swift` (RESEARCH §1): `.accessory` `NSApplication`, each item a file URL if the path exists, a URL if it contains `://`, else a string; exits when the last window closes, on share or cancel (RESEARCH §5 Q6). The extension calls `closeMainWindow()` first and does not wait for it.
 
@@ -92,7 +100,7 @@ All reads via `/usr/bin/sqlite3 -json -readonly <db> <query>` with a 5 s watchdo
 
 - SF Symbols private-use glyphs in titles and subtitles as in Alfred (`􀉉` date, `􀎫` location, `􀉣` link, `􀍉` video call, `􀋲` list, `􀋡` tag); they render in Tinycast (RESEARCH §5 Q4).
 - Icons are static: the Calendar, Reminders and Notes app icons (from the apps' `AppIcon.icns`) for the extension, the commands and every empty view; row icons are `Icon.Calendar` / `Icon.Circle` tinted with the calendar's or list's colour. No generated images.
-- Relative days: Today, Tomorrow, Yesterday, else weekday and `DD.MM.`. Times `HH:mm`.
+- Dates and times follow the system formats (region and 12/24-hour settings), from `crn formats`: the short time style, the `EEEEddMM` and `ddMMyyyy` templates, and the full date style, applied in TS by a small Unicode-pattern formatter with the localised weekday and month names. They are cached in `LocalStorage` and refreshed on every run; the defaults (`HH:mm`, `EEEE dd.MM.`, `dd.MM.yyyy`) apply until the first answer. Relative days stay English: Today, Tomorrow, Yesterday.
 
 ## Commands
 
@@ -111,7 +119,7 @@ A `List`, `filtering={false}`, searching in TS.
 
 A `List`, no search.
 
-- **Header row:** title `<weekday>, <HH:mm>`, subtitle `北京 <HH:mm>  ∙  <Chinese date>` where the Chinese date is `Intl.DateTimeFormat("zh-CN-u-ca-chinese", { dateStyle: "long" })` without the leading Gregorian year (`丙午年十月三十`) (RESEARCH §3). Beijing time via `timeZone: "Asia/Shanghai"`.
+- **Header row** (`Icon.Calendar`): title the full date in the system format; subtitle the Chinese date when **Chinese date** is on; accessories `Icon.Clock` + local time, then `Icon.Globe` + `<City> <time>` when **Second time zone** is set (the city from the zone's last path segment). The date and times update at the start of every minute while the command is open. The Chinese date is `Intl.DateTimeFormat("zh-CN-u-ca-chinese", { dateStyle: "long" })` without the leading Gregorian year (`丙午年十月三十`) (RESEARCH §3).
 - **Rows:** events from `crn events` and open reminders with a due date in the next 3 days, merged and sorted by start / due; each row as in its own command, with that command's actions. The list shows the same detail panels.
 
 ### Reminders

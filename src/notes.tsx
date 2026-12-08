@@ -28,6 +28,7 @@ import {
   errorMessage,
   preferences,
   showError,
+  useDateFormats,
 } from "./shared.tsx";
 
 function notesUrl(note: Note): string {
@@ -46,6 +47,7 @@ function OpenInNotesAction({ note }: { note: Note }) {
 }
 
 export default function Command() {
+  useDateFormats();
   const { searchNoteBodies, sortNotesBy } = preferences();
   const [searchText, setSearchText] = useState("");
   const [folder, setFolder] = useState(ALL);

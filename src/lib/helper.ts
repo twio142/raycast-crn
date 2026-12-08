@@ -6,6 +6,7 @@ import path from "node:path";
 import { environment } from "@raycast/api";
 import type { Occurrence, RawOccurrence } from "./events.ts";
 import { parseOccurrences } from "./events.ts";
+import type { DateFormats } from "./format.ts";
 import { firstLine, runProcess } from "./process.ts";
 
 /** Error codes printed by `crn`, plus `missing` when the binary isn't there. */
@@ -113,6 +114,10 @@ export async function fetchEvents(from: Date, to: Date): Promise<Occurrence[]> {
 }
 
 export type ReminderList = CalendarInfo;
+
+export function fetchFormats(): Promise<Partial<DateFormats>> {
+  return run<Partial<DateFormats>>(["formats"]);
+}
 
 export function fetchCalendars(): Promise<CalendarInfo[]> {
   return run<CalendarInfo[]>(["calendars"]);

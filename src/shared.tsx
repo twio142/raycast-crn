@@ -5,6 +5,7 @@ import {
   Color,
   Icon,
   Keyboard,
+  LocalStorage,
   List,
   Toast,
   confirmAlert,
@@ -16,6 +17,8 @@ import { conferenceUrl, type Occurrence } from "./lib/events.ts";
 import {
   GLYPH,
   dueText,
+  setFormats,
+  type DateFormats,
   joinSubtitle,
   oneLine,
   timeRange,
@@ -24,6 +27,7 @@ import {
   HelperError,
   completeReminder,
   deleteReminder,
+  fetchFormats,
   type CalendarInfo,
   type ReminderList,
 } from "./lib/helper.ts";
@@ -35,11 +39,14 @@ import {
   type Reminder,
 } from "./lib/reminders.ts";
 import { SqliteError } from "./lib/sqlite.ts";
+import { useEffect, useState } from "react";
 
 export interface Preferences {
   searchNoteBodies: boolean;
   sortNotesBy: NoteSort;
   defaultReminderList: string;
+  secondTimeZone: string;
+  showChineseDate: boolean;
 }
 
 export function preferences(): Preferences {
@@ -47,8 +54,53 @@ export function preferences(): Preferences {
   return {
     searchNoteBodies: prefs.searchNoteBodies === true,
     sortNotesBy: prefs.sortNotesBy === "title" ? "title" : "modified",
-    defaultReminderList: prefs.defaultReminderList ?? "Daily To-Dos",
+    defaultReminderList: prefs.defaultReminderList ?? "",
+    secondTimeZone:
+      prefs.secondTimeZone === "none" ? "" : (prefs.secondTimeZone ?? ""),
+    showChineseDate: prefs.showChineseDate === true,
   };
+}
+
+// MARK: Date formats
+
+const FORMATS_KEY = "dateFormats";
+
+/**
+ * Applies the system date and time formats: the cached copy first, then a fresh one from
+ * `crn formats` (cached for the next run). Returns a counter that changes when they do, so the
+ * command re-renders its dates.
+ */
+export function useDateFormats(): number {
+  const [version, setVersion] = useState(0);
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      const cached = await LocalStorage.getItem<string>(FORMATS_KEY);
+      if (cached && !cancelled) {
+        try {
+          setFormats(JSON.parse(cached) as Partial<DateFormats>);
+          setVersion((v) => v + 1);
+        } catch {
+          // A broken cache is replaced below.
+        }
+      }
+      try {
+        const fresh = await fetchFormats();
+        const json = JSON.stringify(fresh);
+        if (json === cached) return;
+        await LocalStorage.setItem(FORMATS_KEY, json);
+        if (cancelled) return;
+        setFormats(fresh);
+        setVersion((v) => v + 1);
+      } catch {
+        // Keep the cached or default formats.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+  return version;
 }
 
 // MARK: Errors

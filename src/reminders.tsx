@@ -8,7 +8,13 @@ import {
   type Reminder,
   type ReminderStatus,
 } from "./lib/reminders.ts";
-import { ErrorView, ReminderItem, preferences, showError } from "./shared.tsx";
+import {
+  ErrorView,
+  ReminderItem,
+  preferences,
+  showError,
+  useDateFormats,
+} from "./shared.tsx";
 
 const STATUSES: [ReminderStatus, string][] = [
   ["upcoming", "Upcoming"],
@@ -24,6 +30,7 @@ interface State {
 }
 
 export default function Command() {
+  useDateFormats();
   const { defaultReminderList } = preferences();
   const [searchText, setSearchText] = useState("");
   const [state, setState] = useState<State>();

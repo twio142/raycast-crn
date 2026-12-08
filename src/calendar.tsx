@@ -15,6 +15,7 @@ import {
 import {
   ALL,
   CalendarDropdown,
+  useDateFormats,
   ErrorView,
   EventItem,
   showError,
@@ -26,6 +27,7 @@ interface Loaded {
 }
 
 export default function Command() {
+  useDateFormats();
   const [searchText, setSearchText] = useState("");
   const [upcoming, setUpcoming] = useState<Loaded>();
   const [all, setAll] = useState<Loaded>();

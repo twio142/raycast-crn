@@ -2,6 +2,7 @@
 //
 // Usage:
 //   crn events <fromISO> <toISO>      occurrences in the range
+//   crn formats                       the user's date/time patterns and localised names
 //   crn calendars                     event calendars: id, title, color
 //   crn lists                         reminder lists: id, title, color
 //   crn complete <id>                 mark a reminder complete (id = calendarItemIdentifier)
@@ -212,6 +213,37 @@ func share(_ kind: String?, _ arguments: [String]) -> Never {
   exit(0)
 }
 
+// MARK: - Formats
+
+/// The user's date and time patterns (honouring region and 12/24-hour overrides) and the
+/// localised names the patterns refer to.
+func formats() {
+  let locale = Locale.current
+  func template(_ t: String) -> String {
+    DateFormatter.dateFormat(fromTemplate: t, options: 0, locale: locale) ?? ""
+  }
+  let time = DateFormatter()
+  time.locale = locale
+  time.dateStyle = .none
+  time.timeStyle = .short
+  let full = DateFormatter()
+  full.locale = locale
+  full.dateStyle = .full
+  full.timeStyle = .none
+  printJSON([
+    "time": time.dateFormat ?? "",
+    "weekdayDate": template("EEEEddMM"),
+    "date": template("ddMMyyyy"),
+    "fullDate": full.dateFormat ?? "",
+    "weekdays": time.weekdaySymbols ?? [],
+    "shortWeekdays": time.shortWeekdaySymbols ?? [],
+    "months": time.monthSymbols ?? [],
+    "shortMonths": time.shortMonthSymbols ?? [],
+    "am": time.amSymbol ?? "AM",
+    "pm": time.pmSymbol ?? "PM",
+  ])
+}
+
 // MARK: - Main
 
 let args = CommandLine.arguments
@@ -225,6 +257,8 @@ case "events":
   let store = EKEventStore()
   requireAccess(store, .event)
   events(store, from: from, to: to)
+case "formats":
+  formats()
 case "calendars":
   let store = EKEventStore()
   requireAccess(store, .event)

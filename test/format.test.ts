@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
-  beijingTime,
+  formatPattern,
+  setFormats,
+  timeIn,
+  zoneCity,
+  zoneTime,
   chineseDate,
   dueText,
   fromAppleEpoch,
@@ -131,13 +135,16 @@ describe("Apple epoch", () => {
 });
 
 describe("Today header", () => {
-  it("has the weekday and local time as title", () => {
-    assert.equal(headerTitle(NOW), "Tuesday, 10:30");
+  it("has the long date as title", () => {
+    assert.equal(headerTitle(NOW), "Tuesday 08.12.2026");
   });
 
-  it("gives Beijing time", () => {
-    assert.equal(beijingTime(new Date(Date.UTC(2026, 11, 8, 4, 5))), "12:05");
-    assert.equal(beijingTime(new Date(Date.UTC(2026, 11, 8, 16, 0))), "00:00");
+  it("gives the time in a time zone", () => {
+    const t = new Date(Date.UTC(2026, 11, 8, 4, 5));
+    assert.equal(timeIn("Asia/Tokyo", t), "13:05");
+    assert.equal(timeIn("UTC", new Date(Date.UTC(2026, 11, 8, 0, 0))), "00:00");
+    assert.equal(timeIn("Not/A_Zone", t), undefined);
+    assert.equal(zoneCity("America/New_York"), "New York");
   });
 
   it("gives the Chinese date without the Gregorian year", () => {
@@ -146,11 +153,68 @@ describe("Today header", () => {
     assert.equal(chineseDate(new Date(2026, 1, 16, 12)), "乙巳年腊月廿九");
   });
 
-  it("joins Beijing time and the Chinese date", () => {
+  it("puts the Chinese date in the subtitle when enabled", () => {
     const now = new Date(2026, 11, 8, 12);
+    assert.equal(headerSubtitle(now), "");
+    assert.equal(headerSubtitle(now, true), "丙午年十月三十");
+  });
+
+  it("gives the second zone's city and time", () => {
+    const now = new Date(2026, 11, 8, 12);
+    assert.equal(zoneTime(now), undefined);
+    assert.equal(zoneTime(now, "Not/A_Zone"), undefined);
     assert.equal(
-      headerSubtitle(now),
-      `北京 ${beijingTime(now)}  ∙  丙午年十月三十`,
+      zoneTime(now, "Europe/London"),
+      `London ${timeIn("Europe/London", now)}`,
     );
+  });
+});
+
+describe("formatPattern", () => {
+  const fields = {
+    year: 2026,
+    month: 11,
+    day: 8,
+    weekday: 2,
+    hour: 22,
+    minute: 5,
+    second: 9,
+  };
+
+  it("formats German-region patterns", () => {
+    assert.equal(
+      formatPattern(fields, "EEEE, d. MMMM y"),
+      "Tuesday, 8. December 2026",
+    );
+    assert.equal(formatPattern(fields, "EEEE, dd.MM."), "Tuesday, 08.12.");
+    assert.equal(formatPattern(fields, "dd.MM.yyyy"), "08.12.2026");
+    assert.equal(formatPattern(fields, "HH:mm"), "22:05");
+  });
+
+  it("formats US-style patterns with 12-hour time", () => {
+    assert.equal(formatPattern(fields, "EEE, MMM d"), "Tue, Dec 8");
+    assert.equal(formatPattern(fields, "M/d/yy"), "12/8/26");
+    assert.equal(formatPattern(fields, "h:mm a"), "10:05 PM");
+    assert.equal(formatPattern({ ...fields, hour: 0 }, "h:mm a"), "12:05 AM");
+  });
+
+  it("keeps quoted literals and drops unsupported fields", () => {
+    assert.equal(formatPattern(fields, "d 'de' MMMM"), "8 de December");
+    assert.equal(formatPattern(fields, "HH 'o''clock'"), "22 o'clock");
+    assert.equal(formatPattern(fields, "HH:mm zzzz"), "22:05");
+  });
+
+  it("uses the system names once set, and ignores malformed fields", () => {
+    setFormats({
+      weekdays: ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"],
+      date: "",
+      months: ["too", "short"],
+    });
+    try {
+      assert.equal(formatPattern(fields, "EEEE dd.MM.yyyy"), "Di 08.12.2026");
+      assert.equal(formatPattern(fields, "MMMM"), "December");
+    } finally {
+      setFormats(undefined);
+    }
   });
 });

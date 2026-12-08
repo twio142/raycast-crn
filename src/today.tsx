@@ -1,15 +1,21 @@
 import { ActionPanel, Icon, List } from "@raycast/api";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { sortByStart, upcomingWindow, type Occurrence } from "./lib/events.ts";
-import { headerSubtitle, headerTitle } from "./lib/format.ts";
+import {
+  formatTime,
+  headerSubtitle,
+  headerTitle,
+  zoneTime,
+} from "./lib/format.ts";
 import { fetchEvents, fetchLists, type ReminderList } from "./lib/helper.ts";
 import { dueWithin, loadReminders, type Reminder } from "./lib/reminders.ts";
 import {
   EventItem,
   RefreshAction,
   ReminderItem,
+  preferences,
   showError,
-  ToggleDetailAction,
+  useDateFormats,
 } from "./shared.tsx";
 
 const DAYS = 3;
@@ -27,6 +33,9 @@ interface State {
 }
 
 export default function Command() {
+  useDateFormats();
+  const { secondTimeZone, showChineseDate } = preferences();
+  const clock = useMinuteClock();
   const [state, setState] = useState<State>();
   const [loading, setLoading] = useState(true);
   const generation = useRef(0);
@@ -83,18 +92,21 @@ export default function Command() {
       ].sort((a, b) => a.at - b.at)
     : [];
 
-  const now = state?.now ?? new Date();
+  const other = zoneTime(clock, secondTimeZone);
 
   return (
     <List filtering={false} isLoading={loading} isShowingDetail={showDetail}>
       <List.Item
         id="header"
-        title={headerTitle(now)}
-        subtitle={headerSubtitle(now)}
-        icon={Icon.Clock}
+        title={headerTitle(clock)}
+        subtitle={headerSubtitle(clock, showChineseDate)}
+        accessories={[
+          { icon: Icon.Clock, text: formatTime(clock) },
+          ...(other ? [{ icon: Icon.Globe, text: other }] : []),
+        ]}
+        icon={Icon.Calendar}
         actions={
           <ActionPanel>
-            <ToggleDetailAction onToggle={toggleDetail} />
             <RefreshAction onRefresh={refresh} />
           </ActionPanel>
         }
@@ -122,4 +134,24 @@ export default function Command() {
         )}
     </List>
   );
+}
+
+/** The current time, updated at the start of every minute while the command is open. */
+function useMinuteClock(): Date {
+  const [clock, setClock] = useState(() => new Date());
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout>;
+    const schedule = () => {
+      timer = setTimeout(
+        () => {
+          setClock(new Date());
+          schedule();
+        },
+        60_000 - (Date.now() % 60_000),
+      );
+    };
+    schedule();
+    return () => clearTimeout(timer);
+  }, []);
+  return clock;
 }
